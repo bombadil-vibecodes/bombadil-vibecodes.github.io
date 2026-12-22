@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Random String Generator</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZhV0p56gIhLhu/hpon+pOsm2F4h+XT+wVm7y2is0A/E='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-R7lsCGgpJVuB4RV8MS/b75lqGj+34iBwLLhEd3Qa6tI='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.min.css"
   integrity="sha384-mYBW/AGDT6JhlmN0DlBZPH4430+HhjMvn1xOSmsXnjSDn+zfyMwb3xCym6H5ICgn" crossorigin="anonymous">
 <style>
@@ -140,7 +140,7 @@
 
   <details class="hint">
     <summary>Help</summary>
-    <p>Format: <code>C</code>/<code>c</code> consonant, <code>v</code> vowel, <code>d</code> digit, <code>x</code>/<code>X</code> either, <code>s</code> special char, <code>(...)</code> randomizes the order of its contents, treating a nested group as one block, nestable</p>
+    <p>Format: <code>C</code>/<code>c</code> consonant, <code>V</code>/<code>v</code> vowel, <code>d</code> digit, <code>x</code>/<code>X</code> either, <code>s</code> special char, <code>(...)</code> randomizes the order of its contents, treating a nested group as one block, nestable</p>
     <p>URL: <code>https://www.example.com/page</code>, <code>http://example.com</code>, <code>example.com</code>, and <code>EXAMPLE.COM</code> are all equivalent</p>
     <p>You can also try something like <code>?format=((Xxxxx)(ddddd)s)</code> in the page's URL to pre-fill the Format field — but be aware this becomes part of the URL itself, which can leak into browser history and server logs.</p>
   </details>
@@ -167,7 +167,7 @@ const DIGITS = '0123456789';
 const CONSONANT_OR_VOWEL = CONSONANTS + VOWELS;
 const SPECIAL = '!?=.;-';
 
-// Output shape: C/c = consonant (upper/lower), v = vowel, d = digit,
+// Output shape: C/c = consonant (upper/lower), V/v = vowel (upper/lower), d = digit,
 // x/X = consonant-or-vowel (lower/upper), s = random special character,
 // (...) = randomize the order of what's immediately inside; a nested group
 // moves as one atomic block rather than mixing its characters with its
@@ -390,6 +390,7 @@ function generateChar(role, bytes, state) {
     case 'C': return pickCharacter(CONSONANTS, bytes, state).toUpperCase();
     case 'c': return pickCharacter(CONSONANTS, bytes, state);
     case 'v': return pickCharacter(VOWELS, bytes, state);
+    case 'V': return pickCharacter(VOWELS, bytes, state).toUpperCase();
     case 'd': return pickCharacter(DIGITS, bytes, state);
     case 'x': return pickCharacter(CONSONANT_OR_VOWEL, bytes, state);
     case 'X': return pickCharacter(CONSONANT_OR_VOWEL, bytes, state).toUpperCase();
