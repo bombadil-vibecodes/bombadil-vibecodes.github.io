@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Random String Generator</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZhV0p56gIhLhu/hpon+pOsm2F4h+XT+wVm7y2is0A/E='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.min.css"
+  integrity="sha384-mYBW/AGDT6JhlmN0DlBZPH4430+HhjMvn1xOSmsXnjSDn+zfyMwb3xCym6H5ICgn" crossorigin="anonymous">
+<style>
+  :root {
+    --accent: #0969da;
+    --border: #d0d7de;
+    --danger: #cf222e;
+    --success: #1a7f37;
+    --muted: #656d76;
+    --canvas: #ffffff;
+    --canvas-subtle: #f6f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --accent: #2f81f7;
+      --border: #30363d;
+      --danger: #f85149;
+      --success: #3fb950;
+      --muted: #8b949e;
+      --canvas: #0d1117;
+      --canvas-subtle: #161b22;
+    }
+  }
+  body { margin: 0; background: var(--canvas); }
+  .markdown-body { max-width: 640px; margin: 0 auto; padding: 32px 24px 64px; background: var(--canvas); }
+  .hint { font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  .required { color: var(--danger); }
+  input[type="password"], input[type="text"] {
+    width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px;
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--canvas); color: inherit;
+  }
+  .row-flex { display: flex; gap: 10px; }
+  .field-wide { flex: 0 0 65%; min-width: 0; }
+  .field-narrow { flex: 1; min-width: 0; }
+  #output {
+    margin-top: 16px;
+    box-sizing: border-box; width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--canvas-subtle);
+    cursor: pointer; user-select: all; overflow-wrap: anywhere; min-height: calc(1.5em + 20px);
+  }
+  .banner {
+    margin-top: 10px; padding: 6px 12px; border-radius: 6px; font-size: 13px;
+    border: 1px solid; display: none;
+  }
+  .banner.show { display: block; }
+  .banner.ok { color: var(--success); border-color: var(--success); background: rgba(26,127,55,0.08); }
+  details.hint { margin-top: 20px; }
+  details.hint summary { cursor: pointer; font-weight: 600; }
+  details.hint p { margin: 6px 0 0; }
+  footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<article class="markdown-body">
+  <p class="hint"><a href="../../index.html">&larr; Back to index</a></p>
+  <h1>Random String Generator</h1>
+  <p class="hint">Runs entirely in your browser. Nothing is sent anywhere, except the <code>format</code> pattern if you set it via the URL (never your secret, URL, or id).</p>
+
+  <form id="generatorForm" autocomplete="off" onsubmit="return false;">
+    <div class="row-flex">
+      <div class="field-wide">
+        <label for="input1">Master secret <span class="required">*</span></label>
+        <input
+          type="password"
+          id="input1"
+          name="master-secret"
+          placeholder="Enter master secret"
+          autocomplete="new-password"
+          autocapitalize="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-1p-ignore
+        />
+      </div>
+      <div class="field-narrow">
+        <label for="formatInput">Format</label>
+        <input
+          type="text"
+          id="formatInput"
+          name="format"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-1p-ignore
+        />
+      </div>
+    </div>
+
+    <div class="row-flex">
+      <div class="field-wide">
+        <label for="input2">URL <span class="required">*</span></label>
+        <input
+          type="text"
+          id="input2"
+          name="site-identifier"
+          placeholder="Enter the URL"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-1p-ignore
+        />
+      </div>
+      <div class="field-narrow">
+        <label for="input3">ID</label>
+        <input
+          type="text"
+          id="input3"
+          name="id"
+          placeholder="id"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-1p-ignore
+        />
+      </div>
+    </div>
+    <p class="hint" style="color: var(--danger); font-weight: 600;">
+      Do not use this for sensitive websites
+    </p>
+  </form>
+
+  <div id="output" title="Click to copy"></div>
+  <div class="banner" id="copyBanner">Copied</div>
+  <p class="hint" id="formatHint"></p>
+
+  <details class="hint">
+    <summary>Help</summary>
+    <p>Format: <code>C</code>/<code>c</code> consonant, <code>v</code> vowel, <code>d</code> digit, <code>x</code>/<code>X</code> either, <code>s</code> special char, <code>(...)</code> randomizes the order of its contents, treating a nested group as one block, nestable</p>
+    <p>URL: <code>https://www.example.com/page</code>, <code>http://example.com</code>, <code>example.com</code>, and <code>EXAMPLE.COM</code> are all equivalent</p>
+    <p>You can also try something like <code>?format=((Xxxxx)(ddddd)s)</code> in the page's URL to pre-fill the Format field — but be aware this becomes part of the URL itself, which can leak into browser history and server logs.</p>
+  </details>
+
+  <footer>
+    Styled with <a href="https://github.com/sindresorhus/github-markdown-css">github-markdown-css</a>, MIT licensed.
+  </footer>
+</article>
+
+<script>
+'use strict';
+
+const input1 = document.getElementById('input1');
+const input2 = document.getElementById('input2');
+const input3 = document.getElementById('input3');
+const formatInput = document.getElementById('formatInput');
+const output = document.getElementById('output');
+const copyBanner = document.getElementById('copyBanner');
+const formatHint = document.getElementById('formatHint');
+
+const CONSONANTS = 'bdfhkmnprstvz';
+const VOWELS = 'aeiou';
+const DIGITS = '0123456789';
+const CONSONANT_OR_VOWEL = CONSONANTS + VOWELS;
+const SPECIAL = '!?=.;-';
+
+// Output shape: C/c = consonant (upper/lower), v = vowel, d = digit,
+// x/X = consonant-or-vowel (lower/upper), s = random special character,
+// (...) = randomize the order of what's immediately inside; a nested group
+// moves as one atomic block rather than mixing its characters with its
+// siblings', e.g. ((Xxxxx)(ddddd)) comes out as either "Xxxxx"+"ddddd" or
+// "ddddd"+"Xxxxx", never interleaved. Anything else is a literal character.
+const DEFAULT_FORMAT = '(Xxxxxxxxxds)';
+
+function isValidFormat(raw) {
+  if (!raw || raw.length > 128 || !/^[A-Za-z0-9.\-_()]+$/.test(raw)) return false;
+
+  let depth = 0;
+  for (const ch of raw) {
+    if (ch === '(') depth++;
+    else if (ch === ')') {
+      depth--;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+// Pre-fill the Format field: from ?format=... in the URL if it's valid,
+// otherwise the default. The field stays live-editable from here on.
+{
+  const fromUrl = new URLSearchParams(location.search).get('format');
+  formatInput.value = isValidFormat(fromUrl) ? fromUrl : DEFAULT_FORMAT;
+}
+
+// Keep unchanged to reproduce strings generated by this version.
+const SALT = 'jingle bells';
+const ITERATIONS = 600000;
+
+const encoder = new TextEncoder();
+let updateId = 0;
+
+input1.addEventListener('input', update);
+input2.addEventListener('input', update);
+input3.addEventListener('input', update);
+formatInput.addEventListener('input', update);
+
+output.addEventListener('click', async () => {
+  const value = output.dataset.value;
+  if (!value) return;
+
+  try {
+    await navigator.clipboard.writeText(value);
+    copyBanner.classList.add('ok', 'show');
+    setTimeout(() => copyBanner.classList.remove('show'), 1200);
+  } catch {
+    copyBanner.textContent = 'Could not copy automatically. Please copy it manually.';
+    copyBanner.classList.add('show');
+    setTimeout(() => {
+      copyBanner.classList.remove('show');
+      copyBanner.textContent = 'Copied';
+    }, 2000);
+  }
+});
+
+function stripSpacesAndTabs(value) {
+  return value.replace(/[ \t]/g, '');
+}
+
+function preprocessSecondString(input) {
+  let processed = stripSpacesAndTabs(input).toLowerCase();
+
+  processed = processed.replace(/^[a-z]+:\/\//, '');
+  processed = processed.replace(/^[a-z]+:/, '');
+
+  if (processed.startsWith('www.')) {
+    processed = processed.slice(4);
+  }
+
+  const endIndex = processed.search(/[/?#]/);
+  if (endIndex !== -1) {
+    processed = processed.slice(0, endIndex);
+  }
+
+  return processed;
+}
+
+async function update() {
+  const id = ++updateId;
+
+  const masterSecret = stripSpacesAndTabs(input1.value);
+  const site = preprocessSecondString(input2.value);
+  const idValue = stripSpacesAndTabs(input3.value).toLowerCase();
+
+  // Optional id lets the same URL produce distinct strings (e.g. several
+  // accounts on one site). An empty id reproduces the same string as before
+  // this field existed, so existing (secret, URL) pairs stay unchanged.
+  const identifier = site + (idValue ? ':' + idValue : '');
+
+  const typedFormat = stripSpacesAndTabs(formatInput.value);
+  const format = isValidFormat(typedFormat) ? typedFormat : DEFAULT_FORMAT;
+  formatHint.textContent = format === typedFormat
+    ? ''
+    : 'Using default format (invalid or empty pattern): ' + DEFAULT_FORMAT;
+
+  if (!masterSecret || !site) {
+    output.innerText = '';
+    output.dataset.value = '';
+    return;
+  }
+
+  if (!window.crypto?.subtle) {
+    output.innerText = 'Web Crypto unavailable. Use HTTPS or localhost.';
+    output.dataset.value = '';
+    return;
+  }
+
+  output.innerText = 'Generating…';
+  output.dataset.value = '';
+
+  try {
+    const secretKey = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(masterSecret),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+
+    // Site is folded into the PBKDF2 salt (not just the HMAC step below) so the
+    // expensive key-stretching must be redone per (secret, site) pair. Without
+    // this, the salt would be a single constant shared by every user of this
+    // page, letting an attacker precompute one dictionary of derived keys and
+    // reuse it against any site or any user with only a cheap HMAC per guess.
+    const hmacKey = await crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: encoder.encode(SALT + '|' + identifier),
+        iterations: ITERATIONS,
+        hash: 'SHA-256'
+      },
+      secretKey,
+      {
+        name: 'HMAC',
+        hash: 'SHA-256',
+        length: 256
+      },
+      false,
+      ['sign']
+    );
+
+    // Quadratic headroom: each (...) group shuffles its contents, and deeply
+    // nested groups can re-shuffle overlapping spans, so a maximally nested
+    // format can need up to roughly length^2 random draws in the worst case.
+    const byteBudget = format.length * format.length + 64;
+    const bytes = await generateBytes(hmacKey, identifier, byteBudget);
+    const value = generateString(bytes, format);
+
+    if (id !== updateId) return;
+
+    output.innerText = value;
+    output.dataset.value = value;
+  } catch (error) {
+    if (id !== updateId) return;
+
+    output.innerText = 'Generation failed.';
+    output.dataset.value = '';
+    console.error(error);
+  }
+}
+
+async function generateBytes(key, identifier, length) {
+  const result = new Uint8Array(length);
+  let offset = 0;
+  let counter = 0;
+
+  while (offset < length) {
+    const message = encoder.encode(
+      SALT + '|' + identifier + '|' + counter
+    );
+
+    const block = new Uint8Array(
+      await crypto.subtle.sign('HMAC', key, message)
+    );
+
+    const count = Math.min(block.length, length - offset);
+    result.set(block.subarray(0, count), offset);
+
+    offset += count;
+    counter++;
+  }
+
+  return result;
+}
+
+// Unbiased pick of one index in [0, maxExclusive) via rejection sampling.
+function pickIndex(maxExclusive, bytes, state) {
+  const limit = 256 - (256 % maxExclusive);
+
+  while (true) {
+    if (state.index >= bytes.length) {
+      throw new Error('Not enough pseudorandom bytes');
+    }
+
+    const value = bytes[state.index++];
+
+    if (value < limit) {
+      return value % maxExclusive;
+    }
+  }
+}
+
+function pickCharacter(chars, bytes, state) {
+  return chars[pickIndex(chars.length, bytes, state)];
+}
+
+function shuffleArray(arr, bytes, state) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = pickIndex(i + 1, bytes, state);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function generateChar(role, bytes, state) {
+  switch (role) {
+    case 'C': return pickCharacter(CONSONANTS, bytes, state).toUpperCase();
+    case 'c': return pickCharacter(CONSONANTS, bytes, state);
+    case 'v': return pickCharacter(VOWELS, bytes, state);
+    case 'd': return pickCharacter(DIGITS, bytes, state);
+    case 'x': return pickCharacter(CONSONANT_OR_VOWEL, bytes, state);
+    case 'X': return pickCharacter(CONSONANT_OR_VOWEL, bytes, state).toUpperCase();
+    case 's': return pickCharacter(SPECIAL, bytes, state);
+    default: return role;
+  }
+}
+
+// Parses a format string into a tree of literal/role chars and nested
+// groups, so (...) can permute its immediate contents as blocks: a nested
+// group is fully generated (and shuffled) first, then moves around as one
+// atomic unit alongside its siblings, instead of dissolving into loose
+// characters.
+function parseFormat(format) {
+  let pos = 0;
+
+  function parseGroup() {
+    const nodes = [];
+    while (pos < format.length && format[pos] !== ')') {
+      if (format[pos] === '(') {
+        pos++;
+        const children = parseGroup();
+        pos++; // closing ')', already validated as balanced by isValidFormat
+        nodes.push({ group: children });
+      } else {
+        nodes.push({ role: format[pos] });
+        pos++;
+      }
+    }
+    return nodes;
+  }
+
+  return parseGroup();
+}
+
+function generateBlock(node, bytes, state) {
+  return node.group ? generateGroup(node.group, bytes, state) : generateChar(node.role, bytes, state);
+}
+
+// A group generates each immediate child as its own block (recursively
+// resolving and shuffling nested groups first), then shuffles the ORDER of
+// those blocks — so (Xxxxx)(ddddd) inside an enclosing group comes out as
+// either "Xxxxx"+"ddddd" or "ddddd"+"Xxxxx", never with their characters
+// mixed together.
+function generateGroup(children, bytes, state) {
+  const blocks = children.map((node) => generateBlock(node, bytes, state));
+  return shuffleArray(blocks, bytes, state).join('');
+}
+
+function generateString(bytes, format) {
+  const state = { index: 0 };
+  // The top level itself is never shuffled — only an explicit (...) is.
+  return parseFormat(format).map((node) => generateBlock(node, bytes, state)).join('');
+}
+
+// Clear fields when the page is being left or hidden.
+// This is best-effort and cannot prevent browser-level form saving.
+window.addEventListener('pagehide', () => {
+  input1.value = '';
+  input2.value = '';
+  input3.value = '';
+  output.dataset.value = '';
+  output.innerText = 'Inputs cleared';
+});
+</script>
+</body>
+</html>

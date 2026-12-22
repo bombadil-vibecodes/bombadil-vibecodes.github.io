@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shamir Secret Sharing</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-alNiwuEgnnXi9/sSxv8hT4vBYhDlfQzF9aqNeEfukT0='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.min.css"
+  integrity="sha384-mYBW/AGDT6JhlmN0DlBZPH4430+HhjMvn1xOSmsXnjSDn+zfyMwb3xCym6H5ICgn" crossorigin="anonymous">
+<style>
+  :root {
+    --accent: #0969da;
+    --border: #d0d7de;
+    --danger: #cf222e;
+    --success: #1a7f37;
+    --muted: #656d76;
+    --canvas: #ffffff;
+    --canvas-subtle: #f6f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --accent: #2f81f7;
+      --border: #30363d;
+      --danger: #f85149;
+      --success: #3fb950;
+      --muted: #8b949e;
+      --canvas: #0d1117;
+      --canvas-subtle: #161b22;
+    }
+  }
+  body { margin: 0; background: var(--canvas); }
+  .markdown-body { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; background: var(--canvas); }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab {
+    padding: 8px 16px; cursor: pointer; border: none; background: none;
+    font-size: 14px; font-weight: 500; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab.active { color: var(--color-fg-default, #1f2328); border-bottom-color: #f78166; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  .hint { font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  textarea, input[type="number"] {
+    width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px;
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--canvas); color: inherit;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+  .row { display: flex; gap: 16px; }
+  .row > div { flex: 1; }
+  button.primary {
+    margin-top: 16px; padding: 6px 16px; font-size: 14px; font-weight: 500;
+    border: 1px solid rgba(27,31,36,0.15); border-radius: 6px;
+    background: var(--success); color: #fff; cursor: pointer;
+  }
+  button.primary:hover { filter: brightness(1.08); }
+  .share-box {
+    display: flex; align-items: center; gap: 8px; margin: 8px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+  }
+  .share-box code { flex: 1; overflow-wrap: anywhere; }
+  button.copy {
+    font-size: 12px; padding: 4px 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--canvas-subtle); cursor: pointer;
+  }
+  .banner {
+    margin-top: 16px; padding: 10px 14px; border-radius: 6px; font-size: 14px;
+    border: 1px solid; display: none;
+  }
+  .banner.show { display: block; }
+  .banner.ok { color: var(--success); border-color: var(--success); background: rgba(26,127,55,0.08); }
+  .banner.bad { color: var(--danger); border-color: var(--danger); background: rgba(207,34,46,0.08); }
+  #result { margin-top: 12px; }
+</style>
+</head>
+<body>
+<article class="markdown-body">
+  <p class="hint"><a href="../../index.html">&larr; Back to index</a></p>
+  <h1>Shamir Secret Sharing</h1>
+  <p class="hint">Runs entirely in your browser. Nothing is sent anywhere.</p>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="split">Split</button>
+    <button class="tab" data-tab="combine">Combine</button>
+  </div>
+
+  <section class="panel active" id="panel-split">
+    <label for="secret">Secret</label>
+    <textarea id="secret" rows="3" placeholder="Enter the text to split"></textarea>
+
+    <div class="row">
+      <div>
+        <label for="threshold">Threshold (shares required to reconstruct)</label>
+        <input type="number" id="threshold" min="2" max="255" value="3">
+      </div>
+      <div>
+        <label for="totalShares">Total shares to generate</label>
+        <input type="number" id="totalShares" min="2" max="255" value="5">
+      </div>
+    </div>
+
+    <button class="primary" id="splitBtn">Generate shares</button>
+    <div class="banner" id="splitBanner"></div>
+    <div id="shares"></div>
+  </section>
+
+  <section class="panel" id="panel-combine">
+    <label for="shareInput">Shares (one per line)</label>
+    <textarea id="shareInput" rows="6" placeholder="3-1-4f3a9b...&#10;3-2-8c0e12...&#10;3-4-a91de0..."></textarea>
+    <button class="primary" id="combineBtn">Reconstruct secret</button>
+    <div class="banner" id="combineBanner"></div>
+    <div id="result"></div>
+  </section>
+
+  <footer class="hint" style="margin-top: 32px;">
+    Styled with <a href="https://github.com/sindresorhus/github-markdown-css">github-markdown-css</a>, MIT licensed.
+  </footer>
+</article>
+
+<script>
+// ---- GF(256) arithmetic (AES field, generator 0x03, reducing poly 0x11B) ----
+const GF_EXP = new Array(512);
+const GF_LOG = new Array(256);
+(function initTables() {
+  function xtimes(v) {
+    v <<= 1;
+    if (v & 0x100) v ^= 0x11b;
+    return v;
+  }
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x = xtimes(x) ^ x; // multiply by 3: 3 is a primitive element for 0x11B, 2 is not
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+})();
+
+function gfMul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+function gfDiv(a, b) {
+  if (a === 0) return 0;
+  if (b === 0) throw new Error("division by zero in GF(256)");
+  return GF_EXP[(GF_LOG[a] - GF_LOG[b] + 255) % 255];
+}
+
+function evalPoly(coeffs, x) {
+  // Horner's method; coeffs[0] is the constant term (the secret byte)
+  let result = 0;
+  for (let i = coeffs.length - 1; i >= 0; i--) {
+    result = gfMul(result, x) ^ coeffs[i];
+  }
+  return result;
+}
+
+function interpolateAtZero(points) {
+  // points: [{x, y}], Lagrange interpolation evaluated at x = 0
+  let result = 0;
+  for (let i = 0; i < points.length; i++) {
+    const { x: xi, y: yi } = points[i];
+    let num = 1, den = 1;
+    for (let m = 0; m < points.length; m++) {
+      if (m === i) continue;
+      const xm = points[m].x;
+      num = gfMul(num, xm);
+      den = gfMul(den, xi ^ xm);
+    }
+    result ^= gfMul(yi, gfDiv(num, den));
+  }
+  return result;
+}
+
+// ---- helpers ----
+function randomBytes(n) {
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  return b;
+}
+function bytesToHex(bytes) {
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function hexToBytes(hex) {
+  if (hex.length % 2 !== 0) throw new Error("odd-length hex");
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+async function sha256(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return new Uint8Array(digest);
+}
+
+const CHECKSUM_LEN = 4;
+
+async function splitSecret(secretText, k, n) {
+  const enc = new TextEncoder().encode(secretText);
+  const checksum = (await sha256(enc)).slice(0, CHECKSUM_LEN);
+  const payload = new Uint8Array(enc.length + CHECKSUM_LEN);
+  payload.set(enc, 0);
+  payload.set(checksum, enc.length);
+
+  // per-byte independent random polynomial of degree k-1
+  const sharesY = Array.from({ length: n }, () => new Uint8Array(payload.length));
+  for (let j = 0; j < payload.length; j++) {
+    const coeffs = new Uint8Array(k);
+    coeffs[0] = payload[j];
+    if (k > 1) coeffs.set(randomBytes(k - 1), 1);
+    for (let s = 0; s < n; s++) {
+      const x = s + 1; // x = 0 is reserved for the secret
+      sharesY[s][j] = evalPoly(coeffs, x);
+    }
+  }
+
+  return sharesY.map((y, idx) => `${k}-${idx + 1}-${bytesToHex(y)}`);
+}
+
+async function combineShares(lines) {
+  const parsed = lines
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const m = l.match(/^(\d+)-(\d+)-([0-9a-fA-F]+)$/);
+      if (!m) throw new Error(`Malformed share: "${l}"`);
+      return { k: parseInt(m[1], 10), x: parseInt(m[2], 10), y: hexToBytes(m[3]) };
+    });
+
+  if (parsed.length === 0) throw new Error("No shares provided.");
+
+  const length = parsed[0].y.length;
+  for (const p of parsed) {
+    if (p.y.length !== length) throw new Error("Shares have inconsistent lengths — do they all belong to the same secret?");
+  }
+
+  const declaredK = parsed[0].k;
+  const kMismatch = parsed.some((p) => p.k !== declaredK);
+
+  if (parsed.length < declaredK) {
+    throw new Error(`These shares declare a threshold of ${declaredK}, but only ${parsed.length} were provided.`);
+  }
+
+  const recovered = new Uint8Array(length);
+  for (let j = 0; j < length; j++) {
+    const points = parsed.map((p) => ({ x: p.x, y: p.y[j] }));
+    recovered[j] = interpolateAtZero(points);
+  }
+
+  const secretBytes = recovered.slice(0, recovered.length - CHECKSUM_LEN);
+  const claimedChecksum = recovered.slice(recovered.length - CHECKSUM_LEN);
+  const actualChecksum = (await sha256(secretBytes)).slice(0, CHECKSUM_LEN);
+  const checksumOk = actualChecksum.every((b, i) => b === claimedChecksum[i]);
+
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(secretBytes);
+  } catch {
+    text = null;
+  }
+
+  return { text, checksumOk, kMismatch, declaredK, providedCount: parsed.length };
+}
+
+// ---- UI wiring ----
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(`panel-${tab.dataset.tab}`).classList.add("active");
+  });
+});
+
+function showBanner(el, ok, msg) {
+  el.textContent = msg;
+  el.className = "banner show " + (ok ? "ok" : "bad");
+}
+
+document.getElementById("splitBtn").addEventListener("click", async () => {
+  const banner = document.getElementById("splitBanner");
+  const sharesDiv = document.getElementById("shares");
+  sharesDiv.innerHTML = "";
+  banner.className = "banner";
+
+  const secret = document.getElementById("secret").value;
+  const k = parseInt(document.getElementById("threshold").value, 10);
+  const n = parseInt(document.getElementById("totalShares").value, 10);
+
+  if (!secret) return showBanner(banner, false, "Enter a secret first.");
+  if (!(k >= 2 && k <= 255)) return showBanner(banner, false, "Threshold must be between 2 and 255.");
+  if (!(n >= k && n <= 255)) return showBanner(banner, false, "Total shares must be between the threshold and 255.");
+
+  const shares = await splitSecret(secret, k, n);
+  shares.forEach((s, i) => {
+    const box = document.createElement("div");
+    box.className = "share-box";
+    box.innerHTML = `<code>${s}</code><button class="copy">Copy</button>`;
+    box.querySelector("button").addEventListener("click", (e) => {
+      navigator.clipboard.writeText(s);
+      e.target.textContent = "Copied";
+      setTimeout(() => (e.target.textContent = "Copy"), 1200);
+    });
+    sharesDiv.appendChild(box);
+  });
+  showBanner(banner, true, `Generated ${n} shares. Any ${k} of them can reconstruct the secret.`);
+});
+
+document.getElementById("combineBtn").addEventListener("click", async () => {
+  const banner = document.getElementById("combineBanner");
+  const resultDiv = document.getElementById("result");
+  resultDiv.innerHTML = "";
+  banner.className = "banner";
+
+  const lines = document.getElementById("shareInput").value.split("\n");
+  try {
+    const { text, checksumOk, kMismatch, declaredK, providedCount } = await combineShares(lines);
+
+    if (kMismatch) {
+      showBanner(banner, false, "Warning: provided shares declare different thresholds — they may not all belong to the same secret.");
+    } else if (!checksumOk) {
+      showBanner(banner, false, `Checksum failed. With ${providedCount} share(s) (declared threshold ${declaredK}), the recovered data does not match the original — likely too few or incorrect shares.`);
+    } else {
+      showBanner(banner, true, "Checksum verified — secret reconstructed correctly.");
+    }
+
+    const pre = document.createElement("textarea");
+    pre.rows = 3;
+    pre.readOnly = true;
+    pre.value = text !== null ? text : "(recovered bytes are not valid UTF-8 text)";
+    resultDiv.appendChild(pre);
+  } catch (err) {
+    showBanner(banner, false, err.message);
+  }
+});
+</script>
+</body>
+</html>
